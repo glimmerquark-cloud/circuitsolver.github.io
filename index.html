@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Circuit Solver</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#toolbar{background:#161b22;border-bottom:1px solid #30363d;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;touch-action:auto;position:relative;z-index:10}
+#toolbar h1{font-size:14px;color:#58a6ff;margin-right:4px;white-space:nowrap}
+.tbtn{background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:7px 11px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;min-height:34px;touch-action:auto;user-select:none}
+.tbtn:hover{background:#30363d}.tbtn.active{background:#1f4068;border-color:#58a6ff;color:#58a6ff}
+.spacer{flex:1}
+#btn-mob-parts,#btn-mob-sol{display:none}
+#main{display:flex;flex:1;overflow:hidden;position:relative}
+#palette{width:110px;background:#161b22;border-right:1px solid #30363d;padding:10px 8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex-shrink:0;transition:transform .25s;z-index:5}
+#palette h3{font-size:10px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.pitem{background:#21262d;border:1px solid #30363d;border-radius:8px;padding:8px 6px;cursor:pointer;text-align:center;user-select:none}
+.pitem:active{border-color:#58a6ff;background:#1f2d3d}
+.pitem svg{display:block;margin:0 auto 4px;pointer-events:none}
+.pitem span{font-size:11px;color:#8b949e;pointer-events:none}
+#canvas-wrap{flex:1;overflow:hidden;background-image:radial-gradient(circle,#30363d 1px,transparent 1px);background-size:40px 40px;position:relative}
+#canvas{width:100%;height:100%;display:block;touch-action:none}
+#sol-panel{width:300px;background:#161b22;border-left:1px solid #30363d;display:flex;flex-direction:column;flex-shrink:0;transition:transform .25s}
+#sol-panel h3{padding:10px 12px;font-size:13px;color:#58a6ff;border-bottom:1px solid #30363d;background:#0d1117;display:flex;align-items:center;justify-content:space-between}
+.close-btn{display:none;background:none;border:none;color:#8b949e;font-size:18px;cursor:pointer;touch-action:auto}
+#sol-body{flex:1;overflow-y:auto;padding:10px;font-size:13px;line-height:1.7}
+.step{background:#0d1117;border-left:3px solid #58a6ff;padding:8px 10px;margin-bottom:10px;border-radius:0 6px 6px 0}
+.step-num{color:#58a6ff;font-weight:bold;font-size:11px;text-transform:uppercase;margin-bottom:4px}
+.placeholder{color:#8b949e;font-style:italic;text-align:center;padding:20px 0;font-size:12px}
+#prompt-bar{background:#161b22;border-top:1px solid #30363d;padding:8px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;touch-action:auto}
+#key-row{display:flex;gap:7px;align-items:center}
+#key-row label{font-size:11px;color:#8b949e;white-space:nowrap;flex-shrink:0}
+#api-key-input{flex:1;background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:6px 10px;border-radius:6px;font-size:12px;outline:none;min-width:0;font-family:monospace;touch-action:auto}
+#api-key-input:focus{border-color:#58a6ff}
+#api-key-input::placeholder{color:#484f58;font-family:'Segoe UI',sans-serif}
+#key-help{font-size:11px;color:#58a6ff;text-decoration:none;white-space:nowrap;flex-shrink:0}
+#key-help:hover{text-decoration:underline}
+#input-row{display:flex;gap:7px}
+#prompt-input{flex:1;background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:8px 10px;border-radius:6px;font-size:13px;outline:none;min-width:0;touch-action:auto}
+#prompt-input:focus{border-color:#58a6ff}
+#solve-btn{background:#238636;border:1px solid #2ea043;color:#fff;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;touch-action:auto}
+#solve-btn:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:640px){#key-row{flex-wrap:wrap}}
+#edit-pop{position:fixed;background:#161b22;border:1px solid #58a6ff;border-radius:10px;padding:14px;z-index:300;box-shadow:0 8px 30px rgba(0,0,0,.7);min-width:230px;max-width:90vw;display:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+#edit-pop h4{font-size:12px;color:#58a6ff;margin-bottom:10px}
+.erow{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.erow label{font-size:12px;color:#8b949e;width:55px;flex-shrink:0}
+.erow input{flex:1;background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:7px 9px;border-radius:5px;font-size:14px;outline:none;touch-action:auto}
+.erow input:focus{border-color:#58a6ff}
+.ebtns{display:flex;gap:6px;margin-top:4px}
+.ebtns button{flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:13px;border:1px solid #30363d;touch-action:auto}
+.bok{background:#238636;color:#fff;border-color:#2ea043!important}
+.bdel{background:#3d1f1f;color:#f85149;border-color:#f85149!important}
+.bcan{background:#21262d;color:#c9d1d9}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #30363d;border-top-color:#58a6ff;border-radius:50%;animation:sp .6s linear infinite;margin-right:7px;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;display:none}
+@media(max-width:640px){
+  #btn-mob-parts,#btn-mob-sol{display:inline-flex;align-items:center}
+  #palette{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%);width:130px;padding-top:50px;border-right:1px solid #58a6ff}
+  #palette.open{transform:translateX(0)}
+  #sol-panel{position:fixed;left:0;right:0;bottom:0;z-index:100;height:65dvh;width:100%;border-left:none;border-top:1px solid #58a6ff;transform:translateY(100%);border-radius:14px 14px 0 0}
+  #sol-panel.open{transform:translateY(0)}
+  .close-btn{display:block}
+  #canvas-wrap{width:100%}
+  #prompt-bar{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>⚡ Circuit</h1>
+  <button id="btn-mob-parts" class="tbtn" id="btn-mob-parts">🧩 Parts</button>
+  <button id="btn-select" class="tbtn active">↖ Select</button>
+  <button id="btn-wire" class="tbtn">〰 Wire</button>
+  <button id="btn-rotate" class="tbtn">↻ Rotate</button>
+  <button id="btn-delete" class="tbtn">🗑 Delete</button>
+  <button id="btn-clear" class="tbtn">✕ Clear</button>
+  <span class="spacer"></span>
+  <button id="btn-mob-sol" class="tbtn">🧮 Solution</button>
+</div>
+
+<div id="overlay"></div>
+
+<div id="main">
+  <div id="palette">
+    <h3>Components</h3>
+    <div class="pitem" data-spawn="resistor">
+      <svg width="65" height="26" viewBox="0 0 70 28">
+        <line x1="0" y1="14" x2="10" y2="14" stroke="#58a6ff" stroke-width="2"/>
+        <polyline points="10,14 14,4 21,24 28,4 35,24 42,4 49,24 56,14" stroke="#58a6ff" stroke-width="2" fill="none"/>
+        <line x1="56" y1="14" x2="70" y2="14" stroke="#58a6ff" stroke-width="2"/>
+      </svg><span>Resistor</span>
+    </div>
+    <div class="pitem" data-spawn="vsource">
+      <svg width="36" height="52" viewBox="0 0 40 60">
+        <line x1="20" y1="0" x2="20" y2="8" stroke="#f0883e" stroke-width="2"/>
+        <circle cx="20" cy="30" r="19" stroke="#f0883e" stroke-width="2" fill="none"/>
+        <text x="20" y="23" text-anchor="middle" fill="#f0883e" font-size="14" font-weight="bold">+</text>
+        <text x="20" y="43" text-anchor="middle" fill="#f0883e" font-size="14">−</text>
+        <line x1="20" y1="50" x2="20" y2="60" stroke="#f0883e" stroke-width="2"/>
+      </svg><span>V Source</span>
+    </div>
+    <div class="pitem" data-spawn="isource">
+      <svg width="36" height="52" viewBox="0 0 40 60">
+        <line x1="20" y1="0" x2="20" y2="8" stroke="#3fb950" stroke-width="2"/>
+        <circle cx="20" cy="30" r="19" stroke="#3fb950" stroke-width="2" fill="none"/>
+        <line x1="20" y1="18" x2="20" y2="42" stroke="#3fb950" stroke-width="2"/>
+        <polyline points="14,25 20,15 26,25" stroke="#3fb950" stroke-width="2" fill="none"/>
+        <line x1="20" y1="50" x2="20" y2="60" stroke="#3fb950" stroke-width="2"/>
+      </svg><span>I Source</span>
+    </div>
+    <div class="pitem" data-spawn="ground">
+      <svg width="36" height="36" viewBox="0 0 40 40">
+        <line x1="20" y1="0" x2="20" y2="12" stroke="#8b949e" stroke-width="2"/>
+        <line x1="4" y1="12" x2="36" y2="12" stroke="#8b949e" stroke-width="2.5"/>
+        <line x1="9" y1="20" x2="31" y2="20" stroke="#8b949e" stroke-width="2"/>
+        <line x1="14" y1="28" x2="26" y2="28" stroke="#8b949e" stroke-width="2"/>
+      </svg><span>Ground</span>
+    </div>
+    <div class="pitem" data-spawn="node">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <line x1="20" y1="0" x2="20" y2="40" stroke="#8b949e" stroke-width="1.5" opacity="0.5"/>
+        <line x1="0" y1="20" x2="40" y2="20" stroke="#8b949e" stroke-width="1.5" opacity="0.5"/>
+        <circle cx="20" cy="20" r="7" fill="#c9d1d9" stroke="#8b949e" stroke-width="1.5"/>
+      </svg><span>Node (4-way)</span>
+    </div>
+  </div>
+
+  <div id="canvas-wrap">
+    <svg id="canvas">
+      <g id="wires-g"></g>
+      <g id="comps-g"></g>
+      <line id="wire-prev" stroke="#f0883e" stroke-width="1.5" stroke-dasharray="5,4" display="none"/>
+    </svg>
+  </div>
+
+  <div id="sol-panel">
+    <h3>🧮 Solution <button class="close-btn" id="btn-close-sol">✕</button></h3>
+    <div id="sol-body"><p class="placeholder">Build a circuit and describe how to solve it below.</p></div>
+  </div>
+</div>
+
+<div id="prompt-bar">
+  <div id="key-row">
+    <label>🔑 Groq key</label>
+    <input id="api-key-input" type="password" placeholder="Paste your free Groq API key here…"/>
+    <a id="key-help" href="https://console.groq.com/keys" target="_blank">Get free key ↗</a>
+  </div>
+  <div id="input-row">
+    <input id="prompt-input" placeholder="e.g. Find current through each resistor using mesh analysis…"/>
+    <button id="solve-btn">⚡ Solve</button>
+  </div>
+</div>
+
+<div id="edit-pop">
+  <h4 id="edit-title">Edit Component</h4>
+  <div class="erow"><label>Name</label><input id="e-name" placeholder="e.g. R1"/></div>
+  <div class="erow"><label>Value</label><input id="e-val" placeholder="e.g. 100, R, 2R…"/></div>
+  <div class="erow" id="e-unit-row"><label>Unit</label><input id="e-unit" placeholder="Ω, V, A…"/></div>
+  <div class="ebtns">
+    <button class="bok" id="edit-ok">Apply</button>
+    <button class="bdel" id="edit-del">Delete</button>
+    <button class="bcan" id="edit-cancel">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ── State ──
+const GRID=40;
+let mode='select', comps=[], wires=[], nid=1;
+let sel=null, dragComp=null, dragOff={x:0,y:0};
+let wiringFrom=null, editComp=null;
+
+// ── DOM refs ──
+const svgEl   = document.getElementById('canvas');
+const wiresG  = document.getElementById('wires-g');
+const compsG  = document.getElementById('comps-g');
+const wprev   = document.getElementById('wire-prev');
+const solBody = document.getElementById('sol-body');
+const editPop = document.getElementById('edit-pop');
+
+// ── Helpers ──
+const snap = v => Math.round(v/GRID)*GRID;
+const svgPt = (e,t) => { const r=svgEl.getBoundingClientRect(),s=t||e; return {x:s.clientX-r.left, y:s.clientY-r.top}; };
+const isMob = () => window.innerWidth<=640;
+const byId  = id => document.getElementById(id);
+
+// ── Component definitions ──
+const ORI_CYCLE = { resistor:['r','d'], vsource:['r','d','l','u'], isource:['r','d','l','u'], ground:['r'], node:['r'] };
+
+const DEFS = {
+  resistor:{
+    label:'R', val:'1k', unit:'Ω',
+    size:o=>['r','l'].includes(o)?{w:100,h:40}:{w:40,h:100},
+    terms:o=>({r:[{x:0,y:20},{x:100,y:20}],l:[{x:100,y:20},{x:0,y:20}],d:[{x:20,y:0},{x:20,y:100}],u:[{x:20,y:100},{x:20,y:0}]})[o],
+    draw:o=>['r','l'].includes(o)
+      ?`<line x1="0" y1="20" x2="12" y2="20" stroke="#58a6ff" stroke-width="2"/>
+        <polyline points="12,20 17,6 25,34 33,6 41,34 49,6 57,34 65,20 88,20" stroke="#58a6ff" stroke-width="2" fill="none"/>
+        <line x1="88" y1="20" x2="100" y2="20" stroke="#58a6ff" stroke-width="2"/>`
+      :`<line x1="20" y1="0" x2="20" y2="12" stroke="#58a6ff" stroke-width="2"/>
+        <polyline points="20,12 6,17 34,25 6,33 34,41 6,49 34,57 20,65 20,88" stroke="#58a6ff" stroke-width="2" fill="none"/>
+        <line x1="20" y1="88" x2="20" y2="100" stroke="#58a6ff" stroke-width="2"/>`
+  },
+  vsource:{
+    label:'V', val:'10', unit:'V',
+    size:()=>({w:60,h:60}),
+    terms:o=>({r:[{x:0,y:30},{x:60,y:30}],l:[{x:60,y:30},{x:0,y:30}],d:[{x:30,y:0},{x:30,y:60}],u:[{x:30,y:60},{x:30,y:0}]})[o],
+    draw:o=>{
+      const circ=`<circle cx="30" cy="30" r="26" stroke="#f0883e" stroke-width="2" fill="none"/>`;
+      const lr=`<line x1="0" y1="30" x2="4" y2="30" stroke="#f0883e" stroke-width="2"/>
+                 <line x1="56" y1="30" x2="60" y2="30" stroke="#f0883e" stroke-width="2"/>`;
+      const ud=`<line x1="30" y1="0" x2="30" y2="4" stroke="#f0883e" stroke-width="2"/>
+                 <line x1="30" y1="56" x2="30" y2="60" stroke="#f0883e" stroke-width="2"/>`;
+      const labs={
+        r:lr+`<text x="17" y="35" text-anchor="middle" fill="#f0883e" font-size="15" font-weight="bold">+</text><text x="44" y="36" text-anchor="middle" fill="#f0883e" font-size="15">−</text>`,
+        l:lr+`<text x="44" y="35" text-anchor="middle" fill="#f0883e" font-size="15" font-weight="bold">+</text><text x="17" y="36" text-anchor="middle" fill="#f0883e" font-size="15">−</text>`,
+        d:ud+`<text x="30" y="23" text-anchor="middle" fill="#f0883e" font-size="15" font-weight="bold">+</text><text x="30" y="46" text-anchor="middle" fill="#f0883e" font-size="15">−</text>`,
+        u:ud+`<text x="30" y="46" text-anchor="middle" fill="#f0883e" font-size="15" font-weight="bold">+</text><text x="30" y="23" text-anchor="middle" fill="#f0883e" font-size="15">−</text>`
+      };
+      return circ+(labs[o]||labs.r);
+    }
+  },
+  isource:{
+    label:'I', val:'2', unit:'A',
+    size:()=>({w:60,h:60}),
+    terms:o=>({r:[{x:0,y:30},{x:60,y:30}],l:[{x:60,y:30},{x:0,y:30}],d:[{x:30,y:0},{x:30,y:60}],u:[{x:30,y:60},{x:30,y:0}]})[o],
+    draw:o=>{
+      const circ=`<circle cx="30" cy="30" r="26" stroke="#3fb950" stroke-width="2" fill="none"/>`;
+      const lr=`<line x1="0" y1="30" x2="4" y2="30" stroke="#3fb950" stroke-width="2"/>
+                 <line x1="56" y1="30" x2="60" y2="30" stroke="#3fb950" stroke-width="2"/>`;
+      const ud=`<line x1="30" y1="0" x2="30" y2="4" stroke="#3fb950" stroke-width="2"/>
+                 <line x1="30" y1="56" x2="30" y2="60" stroke="#3fb950" stroke-width="2"/>`;
+      const arrows={
+        r:lr+`<line x1="8" y1="30" x2="52" y2="30" stroke="#3fb950" stroke-width="1.5"/>
+              <polyline points="42,24 52,30 42,36" stroke="#3fb950" stroke-width="1.8" fill="none"/>`,
+        l:lr+`<line x1="8" y1="30" x2="52" y2="30" stroke="#3fb950" stroke-width="1.5"/>
+              <polyline points="18,24 8,30 18,36" stroke="#3fb950" stroke-width="1.8" fill="none"/>`,
+        d:ud+`<line x1="30" y1="8" x2="30" y2="52" stroke="#3fb950" stroke-width="1.5"/>
+              <polyline points="24,42 30,52 36,42" stroke="#3fb950" stroke-width="1.8" fill="none"/>`,
+        u:ud+`<line x1="30" y1="8" x2="30" y2="52" stroke="#3fb950" stroke-width="1.5"/>
+              <polyline points="24,18 30,8 36,18" stroke="#3fb950" stroke-width="1.8" fill="none"/>`
+      };
+      return circ+(arrows[o]||arrows.r);
+    }
+  },
+  ground:{
+    label:'GND', val:'', unit:'',
+    size:()=>({w:40,h:35}),
+    terms:()=>[{x:20,y:0}],
+    draw:()=>`<line x1="20" y1="0" x2="20" y2="10" stroke="#8b949e" stroke-width="2"/>
+      <line x1="4" y1="10" x2="36" y2="10" stroke="#8b949e" stroke-width="2.5"/>
+      <line x1="9" y1="18" x2="31" y2="18" stroke="#8b949e" stroke-width="2"/>
+      <line x1="14" y1="26" x2="26" y2="26" stroke="#8b949e" stroke-width="2"/>`
+  },
+  node:{
+    label:'', val:'', unit:'',
+    size:()=>({w:40,h:40}),
+    terms:()=>[{x:20,y:0},{x:40,y:20},{x:20,y:40},{x:0,y:20}], // top, right, bottom, left
+    draw:()=>`<line x1="20" y1="0" x2="20" y2="40" stroke="#8b949e" stroke-width="1.5" opacity="0.5"/>
+      <line x1="0" y1="20" x2="40" y2="20" stroke="#8b949e" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="20" cy="20" r="8" fill="#c9d1d9" stroke="#8b949e" stroke-width="1.5"/>`
+  }
+};
+
+// ── Mode ──
+function setMode(m) {
+  mode = m;
+  ['select','wire'].forEach(id => byId('btn-'+id)?.classList.toggle('active', id===m));
+  if (m !== 'wire') cancelWiring();
+}
+
+// ── Panel toggles ──
+function openPanel(id) {
+  byId(id).classList.add('open');
+  byId('overlay').style.display = 'block';
+}
+function closePanels() {
+  byId('palette').classList.remove('open');
+  byId('sol-panel').classList.remove('open');
+  byId('overlay').style.display = 'none';
+}
+
+// ── Spawn from palette ──
+function spawnComp(type) {
+  const wrap = byId('canvas-wrap'), r = wrap.getBoundingClientRect();
+  const c = addComp(type, snap(r.width/2-20), snap(r.height/2-20));
+  selectComp(c);
+  if (isMob()) closePanels();
+  openEdit(c);
+}
+
+// ── Add component ──
+function addComp(type, x, y, ori='r') {
+  const def = DEFS[type]; if (!def) return null;
+  const count = comps.filter(c=>c.type===type).length + 1;
+  const c = { id:nid++, type, x, y, ori, name: def.label ? def.label+count : '', value: def.val, unit: def.unit };
+  comps.push(c);
+  renderComp(c);
+  return c;
+}
+
+// ── Render component ──
+function renderComp(comp) {
+  byId('c'+comp.id)?.remove();
+  const def = DEFS[comp.type];
+  const sz = def.size(comp.ori);
+  const terms = def.terms(comp.ori);
+
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.id = 'c'+comp.id;
+  g.setAttribute('transform',`translate(${comp.x},${comp.y})`);
+  g.innerHTML = def.draw(comp.ori);
+
+  // Label
+  const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+  lbl.setAttribute('x', sz.w/2); lbl.setAttribute('y', sz.h+16);
+  lbl.setAttribute('text-anchor','middle'); lbl.setAttribute('fill','#c9d1d9');
+  lbl.setAttribute('font-size','12'); lbl.setAttribute('font-family','monospace');
+  lbl.textContent = comp.value ? `${comp.name}=${comp.value}${comp.unit}` : comp.name;
+  g.appendChild(lbl);
+
+  // Transparent hit area (drag/select) — smaller for node so terminals are accessible
+  const pad = comp.type==='node' ? 0 : 8;
+  const hit = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  hit.setAttribute('x',-pad); hit.setAttribute('y',-pad);
+  hit.setAttribute('width',sz.w+pad*2); hit.setAttribute('height',sz.h+pad*2);
+  hit.setAttribute('fill','transparent'); hit.setAttribute('class','chit');
+  hit.dataset.cid = comp.id;
+  g.appendChild(hit);
+
+  // Terminals
+  const tr = comp.type==='node' ? 10 : 8;
+  terms.forEach((t,i) => {
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',t.x); circle.setAttribute('cy',t.y); circle.setAttribute('r',String(tr));
+    circle.setAttribute('fill','#1c2128'); circle.setAttribute('stroke','#58a6ff'); circle.setAttribute('stroke-width','1.8');
+    circle.setAttribute('class','term');
+    circle.dataset.cid = comp.id; circle.dataset.ti = i;
+    g.appendChild(circle);
+  });
+
+  // Mouse events
+  g.addEventListener('mousedown', onCompMouseDown);
+  g.addEventListener('dblclick', e => { e.stopPropagation(); openEdit(comp); });
+
+  // Touch events
+  let lastTap = 0;
+  g.addEventListener('touchstart', e => {
+    e.stopPropagation();
+    const t0 = e.touches[0];
+    if (e.target.classList.contains('term')) {
+      onTermTap(+e.target.dataset.cid, +e.target.dataset.ti);
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTap < 350) { openEdit(comp); lastTap=0; return; }
+    lastTap = now;
+    selectComp(comp);
+    const p = svgPt(e,t0);
+    dragOff = {x: p.x-comp.x, y: p.y-comp.y};
+    dragComp = comp;
+  }, {passive:false});
+
+  compsG.appendChild(g);
+}
+
+function reRenderAll() { compsG.innerHTML=''; comps.forEach(renderComp); renderWires(); }
+
+// ── Wires ──
+function renderWires() {
+  wiresG.innerHTML = '';
+  wires.forEach((w,wi) => {
+    const ca = comps.find(c=>c.id===w.fc), cb = comps.find(c=>c.id===w.tc);
+    if (!ca||!cb) return;
+    const ta = DEFS[ca.type].terms(ca.ori)[w.fi], tb = DEFS[cb.type].terms(cb.ori)[w.ti];
+    if (!ta||!tb) return;
+    const ax=ca.x+ta.x, ay=ca.y+ta.y, bx=cb.x+tb.x, by=cb.y+tb.y;
+    const pts = (Math.abs(ax-bx)<4||Math.abs(ay-by)<4)
+      ? `${ax},${ay} ${bx},${by}`
+      : `${ax},${ay} ${ax},${by} ${bx},${by}`;
+    const vis = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    vis.setAttribute('points',pts); vis.setAttribute('stroke','#58a6ff');
+    vis.setAttribute('stroke-width','2'); vis.setAttribute('fill','none');
+    vis.setAttribute('stroke-linecap','round');
+    const hitW = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    hitW.setAttribute('points',pts); hitW.setAttribute('stroke','transparent');
+    hitW.setAttribute('stroke-width','16'); hitW.setAttribute('fill','none');
+    hitW.dataset.wi = wi; hitW.style.cursor='pointer';
+    const delWire = ev => { if(confirm('Delete wire?')) { wires.splice(+ev.currentTarget.dataset.wi,1); renderWires(); } };
+    hitW.addEventListener('click', delWire);
+    hitW.addEventListener('touchend', e => { e.preventDefault(); delWire(e); }, {passive:false});
+    wiresG.appendChild(vis); wiresG.appendChild(hitW);
+  });
+}
+
+// ── Mouse handling ──
+function onCompMouseDown(e) {
+  if (e.target.classList.contains('term')) {
+    onTermTap(+e.target.dataset.cid, +e.target.dataset.ti);
+    return;
+  }
+  if (mode==='wire') return;
+  e.stopPropagation();
+  const cid = +(e.target.dataset.cid || e.currentTarget.querySelector('.chit')?.dataset.cid);
+  const c = comps.find(x=>x.id===cid); if (!c) return;
+  selectComp(c);
+  const p = svgPt(e);
+  dragOff = {x: p.x-c.x, y: p.y-c.y};
+  dragComp = c;
+}
+
+svgEl.addEventListener('mousemove', e => {
+  if (dragComp && mode==='select') {
+    const p = svgPt(e);
+    dragComp.x = snap(p.x-dragOff.x); dragComp.y = snap(p.y-dragOff.y);
+    byId('c'+dragComp.id)?.setAttribute('transform',`translate(${dragComp.x},${dragComp.y})`);
+    renderWires();
+  }
+  if (wiringFrom && mode==='wire') {
+    const fc = comps.find(c=>c.id===wiringFrom.fc);
+    if (fc) {
+      const ft = DEFS[fc.type].terms(fc.ori)[wiringFrom.fi];
+      const p = svgPt(e);
+      wprev.setAttribute('x1',fc.x+ft.x); wprev.setAttribute('y1',fc.y+ft.y);
+      wprev.setAttribute('x2',p.x); wprev.setAttribute('y2',p.y);
+      wprev.setAttribute('display','');
+    }
+  }
+});
+
+svgEl.addEventListener('mouseup', () => {
+  if (dragComp) { renderComp(dragComp); renderWires(); dragComp=null; }
+});
+
+svgEl.addEventListener('click', e => {
+  if (e.target.classList.contains('term')) return;
+  if (e.target.closest('g[id^="c"]')) return;
+  if (mode==='select') selectComp(null);
+  else cancelWiring();
+});
+
+// ── Touch handling ──
+svgEl.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t0 = e.touches[0];
+  if (dragComp) {
+    const p = svgPt(e,t0);
+    dragComp.x = snap(p.x-dragOff.x); dragComp.y = snap(p.y-dragOff.y);
+    byId('c'+dragComp.id)?.setAttribute('transform',`translate(${dragComp.x},${dragComp.y})`);
+    renderWires();
+  }
+  if (wiringFrom && mode==='wire') {
+    const fc = comps.find(c=>c.id===wiringFrom.fc);
+    if (fc) {
+      const ft = DEFS[fc.type].terms(fc.ori)[wiringFrom.fi];
+      const p = svgPt(e,t0);
+      wprev.setAttribute('x1',fc.x+ft.x); wprev.setAttribute('y1',fc.y+ft.y);
+      wprev.setAttribute('x2',p.x); wprev.setAttribute('y2',p.y);
+      wprev.setAttribute('display','');
+    }
+  }
+}, {passive:false});
+
+svgEl.addEventListener('touchend', () => {
+  if (dragComp) { renderComp(dragComp); renderWires(); dragComp=null; }
+}, {passive:false});
+
+// ── Terminal wiring ──
+function onTermTap(cid, ti) {
+  if (mode !== 'wire') return;
+  if (!wiringFrom) {
+    wiringFrom = {fc:cid, fi:ti};
+    const g = byId('c'+cid);
+    g?.querySelectorAll('.term').forEach((t,i) => { if(i===ti){t.setAttribute('stroke','#f0883e');t.setAttribute('fill','#f0883e');} });
+  } else {
+    if (wiringFrom.fc===cid && wiringFrom.fi===ti) { cancelWiring(); return; }
+    const dup = wires.find(w =>
+      (w.fc===wiringFrom.fc&&w.fi===wiringFrom.fi&&w.tc===cid&&w.ti===ti)||
+      (w.tc===wiringFrom.fc&&w.ti===wiringFrom.fi&&w.fc===cid&&w.fi===ti));
+    if (!dup) wires.push({fc:wiringFrom.fc, fi:wiringFrom.fi, tc:cid, ti});
+    cancelWiring(); reRenderAll();
+  }
+}
+
+function cancelWiring() {
+  wiringFrom = null;
+  wprev.setAttribute('display','none');
+  document.querySelectorAll('.term').forEach(t => { t.setAttribute('stroke','#58a6ff'); t.setAttribute('fill','#1c2128'); });
+}
+
+// ── Select / rotate / delete ──
+function selectComp(c) {
+  document.querySelectorAll('.chit').forEach(h => h.setAttribute('stroke','none'));
+  sel = c;
+  if (c) {
+    const hit = byId('c'+c.id)?.querySelector('.chit');
+    if (hit) { hit.setAttribute('stroke','#f0883e'); hit.setAttribute('stroke-width','1.5'); }
+  }
+}
+
+function rotateSelected() {
+  if (!sel) return;
+  const cycle = ORI_CYCLE[sel.type]||['r'];
+  const i = cycle.indexOf(sel.ori);
+  sel.ori = cycle[(i+1)%cycle.length];
+  renderComp(sel); renderWires(); selectComp(sel);
+}
+
+function deleteSelected() {
+  if (!sel) return;
+  wires = wires.filter(w=>w.fc!==sel.id&&w.tc!==sel.id);
+  comps = comps.filter(c=>c.id!==sel.id);
+  byId('c'+sel.id)?.remove();
+  sel = null; renderWires();
+}
+
+function clearAll() {
+  if (confirm('Clear entire circuit?')) { comps=[]; wires=[]; nid=1; reRenderAll(); }
+}
+
+// ── Edit popup ──
+function openEdit(c) {
+  editComp = c;
+  byId('edit-title').textContent = 'Edit '+c.type.charAt(0).toUpperCase()+c.type.slice(1);
+  byId('e-name').value = c.name;
+  byId('e-val').value  = c.value;
+  byId('e-unit').value = c.unit;
+  byId('e-unit-row').style.display = ['node','ground'].includes(c.type)?'none':'flex';
+  editPop.style.display = 'block';
+  setTimeout(()=>byId('e-name').focus(), 80);
+}
+function closeEdit() { editPop.style.display='none'; editComp=null; }
+function applyEdit() {
+  if (!editComp) return;
+  editComp.name  = byId('e-name').value;
+  editComp.value = byId('e-val').value;
+  editComp.unit  = byId('e-unit').value;
+  closeEdit(); renderComp(editComp); renderWires();
+}
+
+// ── Circuit → AI description ──
+function buildDesc() {
+  if (!comps.length) return null;
+  const parent={};
+  const key=(cid,ti)=>`${cid}_${ti}`;
+  comps.forEach(c=>DEFS[c.type].terms(c.ori).forEach((_,i)=>{const k=key(c.id,i);parent[k]=k;}));
+  const find=x=>parent[x]===x?x:(parent[x]=find(parent[x]));
+  const union=(a,b)=>{parent[find(a)]=find(b);};
+  wires.forEach(w=>union(key(w.fc,w.fi),key(w.tc,w.ti)));
+  // node terminals are all the same electrical point
+  comps.filter(c=>c.type==='node').forEach(c=>{
+    const ts=DEFS.node.terms(); for(let i=1;i<ts.length;i++) union(key(c.id,0),key(c.id,i));
+  });
+  const roots=[...new Set(Object.keys(parent).map(find))];
+  const nm={}; roots.forEach((r,i)=>nm[r]='N'+i);
+  const nof=(cid,ti)=>nm[find(key(cid,ti))];
+  const dir={r:'→',l:'←',d:'↓',u:'↑'};
+  let d='=== CIRCUIT ===\nComponents:\n';
+  comps.forEach(c=>{
+    const ts=DEFS[c.type].terms(c.ori);
+    d+=`  ${c.name||c.type}${c.value?' = '+c.value+c.unit:''} ${dir[c.ori]||''} | nodes: [${ts.map((_,i)=>nof(c.id,i)).join(' → ')}]\n`;
+  });
+  const ng={};
+  comps.forEach(c=>DEFS[c.type].terms(c.ori).forEach((_,i)=>{const n=nof(c.id,i);if(!ng[n])ng[n]=[];ng[n].push(`${c.name||c.type}[T${i}]`);}));
+  d+='\nNodes:\n'; Object.entries(ng).forEach(([n,ts])=>d+=`  ${n}: ${ts.join(', ')}\n`);
+  const gnds=comps.filter(c=>c.type==='ground');
+  if(gnds.length) d+=`\nGround: ${gnds.map(c=>nof(c.id,0)).join(', ')}\n`;
+  return d;
+}
+
+// ── Solve ──
+async function solveCircuit() {
+  const prompt = byId('prompt-input').value.trim();
+  const apiKey = byId('api-key-input').value.trim();
+  if (!apiKey) { alert('Please enter your free Groq API key.\nGet one at: console.groq.com/keys'); return; }
+  if (!prompt) { alert('Please enter a question.'); return; }
+  const desc = buildDesc();
+  if (!desc) { alert('Please add some components first.'); return; }
+  const btn = byId('solve-btn'); btn.disabled=true;
+  solBody.innerHTML='<p><span class="spin"></span> Analyzing circuit…</p>';
+  if (isMob()) openPanel('sol-panel');
+  const full=`You are an expert circuit analysis tutor. Given the following circuit, provide a step-by-step solution.
+
+${desc}
+
+Student's question: ${prompt}
+
+INSTRUCTIONS:
+- Numbered step-by-step solution
+- Show all equations and algebra
+- Symbolic if values are variables (R, R1, etc.)
+- Explain each step clearly
+- Summarize final answers at the end
+- Format: STEP N: [title] | [explanation and equations]
+- Use plain-text math (e.g. V = I * R)
+- Detect the language of the student's question and respond entirely in that same language`;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}`},
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role:'user', content: full }],
+        max_tokens: 1500
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.choices?.[0]?.message?.content || 'No response.';
+    renderSolution(text);
+  } catch(err) { solBody.innerHTML=`<p style="color:#f85149">Error: ${err.message}</p>`; }
+  btn.disabled=false;
+}
+
+function renderSolution(text) {
+  solBody.innerHTML='';
+  const re=/STEP\s+(\d+):?\s*([^\n|]*)\|?\s*([\s\S]*?)(?=STEP\s+\d+:|$)/gi;
+  let m, found=false;
+  while ((m=re.exec(text))!==null) {
+    found=true;
+    const d=document.createElement('div'); d.className='step';
+    d.innerHTML=`<div class="step-num">Step ${m[1]}${m[2].trim()?' — '+m[2].trim():''}</div><div class="step-text">${m[3].trim().replace(/\n/g,'<br>')}</div>`;
+    solBody.appendChild(d);
+  }
+  if (!found) text.split('\n\n').forEach(p=>{
+    const d=document.createElement('div'); d.className='step';
+    d.innerHTML=`<div class="step-text">${p.replace(/\n/g,'<br>')}</div>`;
+    solBody.appendChild(d);
+  });
+}
+
+// ── Wire all buttons (no inline onclick) ──
+byId('btn-select').addEventListener('click',  ()=>setMode('select'));
+byId('btn-wire').addEventListener('click',    ()=>setMode('wire'));
+byId('btn-rotate').addEventListener('click',  rotateSelected);
+byId('btn-delete').addEventListener('click',  deleteSelected);
+byId('btn-clear').addEventListener('click',   clearAll);
+byId('btn-mob-parts')?.addEventListener('click', ()=>openPanel('palette'));
+byId('btn-mob-sol')?.addEventListener('click',   ()=>openPanel('sol-panel'));
+byId('btn-close-sol').addEventListener('click',  closePanels);
+byId('overlay').addEventListener('click',        closePanels);
+byId('solve-btn').addEventListener('click',      solveCircuit);
+byId('edit-ok').addEventListener('click',        applyEdit);
+byId('edit-del').addEventListener('click',       ()=>{deleteSelected();closeEdit();});
+byId('edit-cancel').addEventListener('click',    closeEdit);
+byId('edit-pop').addEventListener('keydown',     e=>{if(e.key==='Enter')applyEdit();if(e.key==='Escape')closeEdit();});
+byId('prompt-input').addEventListener('keydown', e=>{if(e.key==='Enter')solveCircuit();});
+document.querySelectorAll('.pitem').forEach(el=>el.addEventListener('click',()=>spawnComp(el.dataset.spawn)));
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e=>{
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(e.key==='Delete'||e.key==='Backspace') deleteSelected();
+  if(e.key==='r'||e.key==='R') rotateSelected();
+  if(e.key==='w'||e.key==='W') setMode('wire');
+  if(e.key==='Escape') { setMode('select'); closeEdit(); }
+});
+
+// ── Demo circuit ──
+const wrap=byId('canvas-wrap'), wr=wrap.getBoundingClientRect();
+const ox=Math.max(20,snap((Math.min(wr.width||400,600)-300)/2));
+const v=addComp('vsource',ox,120,'d'); v.name='Vs'; v.value='12'; v.unit='V';
+const r1=addComp('resistor',ox+80,80,'r'); r1.name='R1'; r1.value='R';
+const r2=addComp('resistor',ox+200,80,'r'); r2.name='R2'; r2.value='2R';
+const r3=addComp('resistor',ox+200,160,'d'); r3.name='R3'; r3.value='R';
+const gnd=addComp('ground',ox,240);
+reRenderAll();
+setTimeout(()=>{
+  wires.push({fc:v.id,fi:0,tc:r1.id,ti:0});
+  wires.push({fc:r1.id,fi:1,tc:r2.id,ti:0});
+  wires.push({fc:r2.id,fi:1,tc:r3.id,ti:0});
+  wires.push({fc:v.id,fi:1,tc:gnd.id,ti:0});
+  renderWires();
+},100);
+
+})();
+</script>
+</body>
+</html>
